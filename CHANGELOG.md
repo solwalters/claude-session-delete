@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- The delete list groups sessions into Active and Archived, using Claude Code's own archive list. Archived items show an archive icon, and typing "archived" filters to them.
+
 ## 0.4.0
 
 - Delete confirmation is now a QuickPick that follows the VS Code theme, instead of a modal (which uses the OS dialog on Windows).

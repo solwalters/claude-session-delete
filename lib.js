@@ -167,6 +167,33 @@ async function sessionPaths(session) {
   return existing;
 }
 
+// The Claude extension keeps its archive list in VS Code's global state:
+// state.vscdb, key "Anthropic.claude-code", field hiddenSessionIds. Read-only.
+// Returns null when it can't be read. VS Code flushes state lazily, so an
+// archive change from the last few seconds may not be visible yet.
+function readArchivedIds(dbPath) {
+  let db;
+  try {
+    const { DatabaseSync } = require('node:sqlite');
+    db = new DatabaseSync(dbPath, { readOnly: true });
+    const row = db
+      .prepare("SELECT value FROM ItemTable WHERE lower(key) = 'anthropic.claude-code'")
+      .get();
+    if (!row) return new Set();
+    const text = typeof row.value === 'string' ? row.value : Buffer.from(row.value).toString('utf8');
+    const ids = JSON.parse(text).hiddenSessionIds;
+    return new Set(Array.isArray(ids) ? ids : []);
+  } catch {
+    return null;
+  } finally {
+    try {
+      if (db) db.close();
+    } catch {
+      // already closed
+    }
+  }
+}
+
 // A CLI that was still alive when its transcript was deleted re-appends
 // metadata (title, mode, cost) on exit. Only user/assistant lines mean the
 // conversation actually continued.
@@ -208,5 +235,6 @@ module.exports = {
   sessionPaths,
   extractTitle,
   hasConversation,
+  readArchivedIds,
   tabLabelMatches,
 };

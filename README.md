@@ -10,6 +10,11 @@ plus its folder), `file-history/<id>`, `session-env/<id>`, and any `todos`/`debu
 - **Sidebar / sessions list button**: lists this workspace's sessions, newest first.
 - **Command Palette**: `Claude Code: Delete Session…` and `…(All Projects)…`.
 - The globe button in the picker switches to all projects.
+- Sessions are grouped into **Active** and **Archived**, matching Claude Code's
+  archive state. Type `archived` in the filter box to show only archived ones.
+  The archive list is read (read-only) from VS Code's global state, which VS Code
+  writes a few seconds after a change, so a session archived just now may still
+  show as active.
 
 ## Settings
 

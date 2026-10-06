@@ -90,22 +90,42 @@ async function deleteFlow({ allProjects, preselectActiveTab }) {
   // Several sessions can share a truncated tab label; the newest one wins.
   const activeSession = active && sessions.find((s) => lib.tabLabelMatches(active.label, s.title));
 
-  const items = sessions.map((s) => {
+  // null when Claude's archive list can't be read: the list is then shown
+  // ungrouped rather than guessing.
+  const archivedIds = lib.readArchivedIds(stateDbPath());
+  const isArchived = (s) => !!archivedIds && archivedIds.has(s.id);
+
+  const toItem = (s) => {
     const isOpen = openTabs.some((t) => lib.tabLabelMatches(t.label, s.title));
     const bits = [relativeTime(s.mtime), formatSize(s.size)];
     if (s === activeSession) bits.unshift('$(arrow-left) this tab');
     else if (isOpen) bits.unshift('$(window) open');
+    // The word "archived" in the description lets the filter box match it.
+    if (isArchived(s)) bits.unshift('archived');
+    let icon = '';
+    if (archivedIds) icon = isArchived(s) ? '$(archive) ' : '$(comment-discussion) ';
     return {
-      label: s.title,
+      label: icon + s.title,
       description: bits.join(' · '),
       detail: allProjects ? `${s.id}  ·  ${path.basename(s.projectDir)}` : s.id,
       session: s,
     };
-  });
-  if (activeSession) {
-    const i = items.findIndex((it) => it.session === activeSession);
-    items.unshift(...items.splice(i, 1));
+  };
+  // The active tab's session leads its group.
+  const ordered = activeSession ? [activeSession, ...sessions.filter((s) => s !== activeSession)] : sessions;
+  let items;
+  if (archivedIds) {
+    const live = ordered.filter((s) => !isArchived(s));
+    const archived = ordered.filter(isArchived);
+    const separator = (label) => ({ label, kind: vscode.QuickPickItemKind.Separator });
+    items = [
+      ...(live.length ? [separator(`Active (${live.length})`), ...live.map(toItem)] : []),
+      ...(archived.length ? [separator(`Archived (${archived.length})`), ...archived.map(toItem)] : []),
+    ];
+  } else {
+    items = ordered.map(toItem);
   }
+  const activeItem = activeSession && items.find((it) => it.session === activeSession);
 
   const qp = vscode.window.createQuickPick();
   qp.title = allProjects ? 'Delete Claude sessions (all projects)' : 'Delete Claude sessions';
@@ -114,7 +134,7 @@ async function deleteFlow({ allProjects, preselectActiveTab }) {
   qp.matchOnDescription = true;
   qp.matchOnDetail = true;
   qp.items = items;
-  if (activeSession) qp.selectedItems = [items[0]];
+  if (activeItem) qp.selectedItems = [activeItem];
   if (!allProjects) {
     qp.buttons = [{ iconPath: new vscode.ThemeIcon('globe'), tooltip: 'Show sessions from all projects' }];
   }
@@ -140,6 +160,12 @@ async function deleteFlow({ allProjects, preselectActiveTab }) {
   if (chosen === 'all') return deleteFlow({ allProjects: true, preselectActiveTab });
   if (chosen.length === 0) return;
   await confirmAndDelete(chosen, sessions);
+}
+
+// VS Code's global state DB sits beside every extension's globalStorage
+// folder, which also covers Insiders and portable installs.
+function stateDbPath() {
+  return path.join(path.dirname(extContext.globalStorageUri.fsPath), 'state.vscdb');
 }
 
 function useRecycleBin() {

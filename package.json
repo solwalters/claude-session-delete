@@ -2,7 +2,7 @@
   "name": "claude-session-delete",
   "displayName": "Delete Session for Claude Code",
   "description": "Unofficial: adds a delete-session button to the Claude Code extension's panels.",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "publisher": "solwalters",
   "license": "MIT",
   "repository": {
