@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.0
+
+- Delete confirmation is now a QuickPick that follows the VS Code theme, instead of a modal (which uses the OS dialog on Windows).
+- `npm run package:personal` builds a local-only package with a Claude-logo icon; the published package keeps the neutral icon.
+
 ## 0.3.0
 
 - New setting `claudeSessionDelete.resetExtensionsOnDelete`: Always (default), Ask, or Never. Ask prompts after each delete and can switch to Always. Replaces `claudeSessionDelete.restartAfterDelete`.

@@ -1,2 +1,5 @@
 *.vsix
 node_modules/
+# Claude logo derivative: (c) Anthropic, local builds only
+images/icon-personal.png
+.vscodeignore.personal

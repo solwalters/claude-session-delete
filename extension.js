@@ -225,18 +225,23 @@ async function sweepTombstones() {
 async function confirmAndDelete(chosen, allSessions) {
   const useTrash = useRecycleBin();
   const reset = resetMode();
-  const names = chosen.map((s) => `• ${s.title}`).join('\n');
-  const verb = useTrash ? 'moved to the Recycle Bin' : 'permanently deleted';
-  let detail = `${names}\n\nTranscripts and file history will be ${verb}.`;
-  if (reset === 'always') {
-    detail += `\n\nExtensions will then reset to refresh Claude Code. ${resumeNote()}`;
-  }
-  const ok = await vscode.window.showWarningMessage(
-    chosen.length === 1 ? 'Delete this Claude session?' : `Delete ${chosen.length} Claude sessions?`,
-    { modal: true, detail },
-    'Delete'
+  // A QuickPick rather than a modal: modals use the OS dialog on Windows,
+  // this follows the VS Code theme.
+  const count = chosen.length === 1 ? 'session' : `${chosen.length} sessions`;
+  let placeHolder = useTrash ? 'Files go to the Recycle Bin.' : 'Files are deleted permanently.';
+  if (reset === 'always') placeHolder += ` Extensions reset afterwards. ${resumeNote()}`;
+  const pick = await vscode.window.showQuickPick(
+    [
+      {
+        label: `$(trash) Delete ${count}`,
+        detail: chosen.map((s) => s.title).join('  ·  '),
+        confirm: true,
+      },
+      { label: '$(close) Cancel' },
+    ],
+    { title: chosen.length === 1 ? 'Delete this Claude session?' : `Delete ${count}?`, placeHolder }
   );
-  if (ok !== 'Delete') return;
+  if (!pick || !pick.confirm) return;
 
   // Close the editor tabs showing these sessions so their CLI processes exit
   // and stop writing. Skip any tab whose label is ambiguous with a session

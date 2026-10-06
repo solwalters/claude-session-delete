@@ -66,3 +66,17 @@ colours or shapes there and rerun it on Windows:
 ```
 pwsh scripts/make-icon.ps1
 ```
+
+### Personal build with the Claude logo
+
+The Claude logo is © Anthropic PBC, all rights reserved, so it must not go in
+the repo or on the Marketplace. For your own machine only:
+```
+pwsh scripts/make-icon-personal.ps1
+npm run package:personal
+code --install-extension claude-session-delete-<version>-personal.vsix
+```
+The first command reads the logo from your installed Claude Code extension and
+writes `images/icon-personal.png`, which is gitignored and excluded from the
+public package. Always upload the plain `npx @vscode/vsce package` build, never
+the `-personal` one.
